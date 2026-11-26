@@ -1,0 +1,206 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Helpers ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+             data.defaultLocality is string && data.defaultLocality.size() >= 1 && data.defaultLocality.size() <= 80 &&
+             data.defaultDistrict is string && data.defaultDistrict.size() >= 1 && data.defaultDistrict.size() <= 50 &&
+             data.accessibilityMode is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedAddress(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 40 &&
+             data.addressLine is string && data.addressLine.size() >= 3 && data.addressLine.size() <= 200 &&
+             data.locality is string && data.locality.size() >= 1 && data.locality.size() <= 80 &&
+             data.district is string && data.district.size() >= 1 && data.district.size() <= 50 &&
+             data.pinCode is string && data.pinCode.size() >= 6 && data.pinCode.size() <= 10 &&
+             data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFavouriteWorker(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.workerId is string && data.workerId.size() >= 1 && data.workerId.size() <= 64 &&
+             data.workerName is string && data.workerName.size() >= 1 && data.workerName.size() <= 80 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.locality is string && data.locality.size() >= 1 && data.locality.size() <= 80 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidBookingStatus(status) {
+      return status in [
+        'REQUEST_SUBMITTED',
+        'PROVIDER_NOTIFIED',
+        'PROVIDER_ACCEPTED',
+        'QUOTATION_RECEIVED',
+        'CUSTOMER_APPROVED',
+        'BOOKING_CONFIRMED',
+        'IN_PROGRESS',
+        'COMPLETED',
+        'CANCELLED'
+      ];
+    }
+
+    function isValidCloudBooking(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.bookingRef is string && data.bookingRef.size() >= 4 && data.bookingRef.size() <= 32 &&
+             data.verificationCode is string && data.verificationCode.size() >= 4 && data.verificationCode.size() <= 12 &&
+             data.serviceName is string && data.serviceName.size() >= 1 && data.serviceName.size() <= 100 &&
+             data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 60 &&
+             data.workerId is string && data.workerId.size() >= 1 && data.workerId.size() <= 64 &&
+             data.workerName is string && data.workerName.size() >= 1 && data.workerName.size() <= 80 &&
+             data.problemDescription is string && data.problemDescription.size() >= 3 && data.problemDescription.size() <= 600 &&
+             data.locality is string && data.locality.size() >= 1 && data.locality.size() <= 100 &&
+             data.preferredDate is string && data.preferredDate.size() >= 1 && data.preferredDate.size() <= 40 &&
+             data.preferredTime is string && data.preferredTime.size() >= 1 && data.preferredTime.size() <= 40 &&
+             data.budgetInr is int && data.budgetInr >= 0 && data.budgetInr <= 1000000 &&
+             data.estimatedTotalInr is int && data.estimatedTotalInr >= 0 && data.estimatedTotalInr <= 1000000 &&
+             isValidBookingStatus(data.status) &&
+             data.urgentRequest is bool &&
+             data.simulationMode is bool &&
+             (!('customerReview' in data) || (data.customerReview is string && data.customerReview.size() <= 400)) &&
+             (!('customerRating' in data) || (data.customerRating is int && data.customerRating >= 1 && data.customerRating <= 5)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'defaultLocality', 'defaultDistrict', 'accessibilityMode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phone', 'defaultLocality', 'defaultDistrict', 'accessibilityMode', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'defaultLocality', 'defaultDistrict', 'accessibilityMode', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Saved Addresses
+      match /addresses/{addressId} {
+        allow get: if isOwner(userId) && isValidId(addressId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(addressId) &&
+                         incoming().keys().hasAll(['userId', 'label', 'addressLine', 'locality', 'district', 'pinCode', 'latitude', 'longitude', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'addressLine', 'locality', 'district', 'pinCode', 'latitude', 'longitude', 'createdAt', 'updatedAt']) &&
+                         isValidSavedAddress(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(addressId) &&
+                         isValidSavedAddress(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'addressLine', 'locality', 'district', 'pinCode', 'latitude', 'longitude', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(addressId);
+      }
+
+      // Favourite Workers
+      match /favourites/{favouriteId} {
+        allow get: if isOwner(userId) && isValidId(favouriteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(favouriteId) &&
+                         incoming().keys().hasAll(['userId', 'workerId', 'workerName', 'category', 'locality', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'workerId', 'workerName', 'category', 'locality', 'createdAt']) &&
+                         isValidFavouriteWorker(incoming());
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(favouriteId);
+      }
+
+      // Customer Bookings
+      match /bookings/{bookingId} {
+        allow get: if isOwner(userId) && isValidId(bookingId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(bookingId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'bookingRef', 'verificationCode', 'serviceName', 'categoryName',
+                           'workerId', 'workerName', 'problemDescription', 'locality',
+                           'preferredDate', 'preferredTime', 'budgetInr', 'estimatedTotalInr',
+                           'status', 'urgentRequest', 'simulationMode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'bookingRef', 'verificationCode', 'serviceName', 'categoryName',
+                           'workerId', 'workerName', 'problemDescription', 'locality',
+                           'preferredDate', 'preferredTime', 'budgetInr', 'estimatedTotalInr',
+                           'status', 'urgentRequest', 'simulationMode', 'customerReview', 'customerRating',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCloudBooking(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(bookingId) &&
+                         isValidCloudBooking(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().bookingRef == existing().bookingRef &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Advance or cancel active booking
+                           (!(existing().status in ['COMPLETED', 'CANCELLED']) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'estimatedTotalInr', 'updatedAt'])) ||
+                           // Action: Submit customer review after completion
+                           (existing().status == 'COMPLETED' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['customerReview', 'customerRating', 'updatedAt']))
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(bookingId);
+      }
+    }
+  }
+}

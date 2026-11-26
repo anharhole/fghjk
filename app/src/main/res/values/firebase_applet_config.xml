@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-keraloca-097f4d9a-7dfb-4cb5-8174-24c69e7c9597</string>
+    <string name="recaptcha_site_key" translatable="false">6LcirDEuAAAAAAXKNHfly6qIeAYFz-qA32gCKQdv</string>
+</resources>

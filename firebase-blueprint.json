@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Optional signed-in KERA LOCAL customer profile and accessibility preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the customer." },
+        "displayName": { "type": "string", "description": "Customer display name." },
+        "email": { "type": "string", "description": "Verified account email." },
+        "phone": { "type": "string", "description": "Optional contact phone number." },
+        "defaultLocality": { "type": "string", "description": "Preferred Kerala locality or town." },
+        "defaultDistrict": { "type": "string", "description": "Preferred Kerala district." },
+        "accessibilityMode": { "type": "boolean", "description": "High-readability accessibility preference." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "email", "defaultLocality", "defaultDistrict", "accessibilityMode", "createdAt", "updatedAt"]
+    },
+    "SavedAddress": {
+      "title": "SavedAddress",
+      "description": "Customer saved service address in Kerala.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "label": { "type": "string", "description": "Short label such as Home or Office." },
+        "addressLine": { "type": "string", "description": "Full street or house address." },
+        "locality": { "type": "string", "description": "Kerala town or locality." },
+        "district": { "type": "string", "description": "Kerala district." },
+        "pinCode": { "type": "string", "description": "6-digit Kerala PIN code." },
+        "latitude": { "type": "number", "description": "Latitude coordinate." },
+        "longitude": { "type": "number", "description": "Longitude coordinate." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "label", "addressLine", "locality", "district", "pinCode", "latitude", "longitude", "createdAt", "updatedAt"]
+    },
+    "FavouriteWorker": {
+      "title": "FavouriteWorker",
+      "description": "Cloud-synced favourite service worker reference.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "workerId": { "type": "string", "description": "Provider or demo worker ID." },
+        "workerName": { "type": "string", "description": "Worker display name." },
+        "category": { "type": "string", "description": "Primary service category." },
+        "locality": { "type": "string", "description": "Worker locality." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." }
+      },
+      "required": ["userId", "workerId", "workerName", "category", "locality", "createdAt"]
+    },
+    "CloudBooking": {
+      "title": "CloudBooking",
+      "description": "Customer service booking synced to cloud account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "bookingRef": { "type": "string", "description": "Unique human-readable booking reference." },
+        "verificationCode": { "type": "string", "description": "4-digit tracking verification code." },
+        "serviceName": { "type": "string", "description": "Requested service title." },
+        "categoryName": { "type": "string", "description": "Service category name." },
+        "workerId": { "type": "string", "description": "Assigned or requested worker ID." },
+        "workerName": { "type": "string", "description": "Assigned or requested worker name." },
+        "problemDescription": { "type": "string", "description": "Customer description of the issue." },
+        "locality": { "type": "string", "description": "Service locality." },
+        "preferredDate": { "type": "string", "description": "Preferred service date." },
+        "preferredTime": { "type": "string", "description": "Preferred service time slot." },
+        "budgetInr": { "type": "integer", "description": "Customer budget in INR." },
+        "estimatedTotalInr": { "type": "integer", "description": "Estimated total in INR." },
+        "status": {
+          "type": "string",
+          "enum": [
+            "REQUEST_SUBMITTED",
+            "PROVIDER_NOTIFIED",
+            "PROVIDER_ACCEPTED",
+            "QUOTATION_RECEIVED",
+            "CUSTOMER_APPROVED",
+            "BOOKING_CONFIRMED",
+            "IN_PROGRESS",
+            "COMPLETED",
+            "CANCELLED"
+          ],
+          "description": "Current booking lifecycle status."
+        },
+        "urgentRequest": { "type": "boolean", "description": "Whether created via Emergency Home-Service Request." },
+        "simulationMode": { "type": "boolean", "description": "True when targeting a demonstration profile." },
+        "customerReview": { "type": "string", "description": "Optional review submitted after completion." },
+        "customerRating": { "type": "integer", "description": "Optional rating 1-5 submitted after completion." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "bookingRef",
+        "verificationCode",
+        "serviceName",
+        "categoryName",
+        "workerId",
+        "workerName",
+        "problemDescription",
+        "locality",
+        "preferredDate",
+        "preferredTime",
+        "budgetInr",
+        "estimatedTotalInr",
+        "status",
+        "urgentRequest",
+        "simulationMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profile document scoped to signed-in user."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/SavedAddress" },
+      "description": "Saved Kerala service addresses owned by the customer."
+    },
+    "/users/{userId}/favourites/{favouriteId}": {
+      "schema": { "$ref": "#/entities/FavouriteWorker" },
+      "description": "Saved favourite service workers owned by the customer."
+    },
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/CloudBooking" },
+      "description": "Customer service request and booking history."
+    }
+  }
+}

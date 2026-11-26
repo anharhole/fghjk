@@ -1,0 +1,6 @@
+{
+  "name": "KERA LOCAL",
+  "description": "Your Neighbourhood, Your Professionals. Kerala-based local services marketplace connecting customers with nearby professionals, technicians, and helpers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
