@@ -28,3 +28,6 @@ import kotlinx.serialization.Serializable
 @Serializable data object EmergencyServiceRoute
 @Serializable data object AdminConsoleRoute
 @Serializable data object ProviderDashboardRoute
+@Serializable data object CocoPlannerRoute
+@Serializable data object CocoMemoryRoute
+@Serializable data object AdminCocoTestingRoute

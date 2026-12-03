@@ -178,3 +178,16 @@ data class RecentlyViewedEntity(
     val serviceName: String,
     val viewedAtMillis: Long
 )
+
+@Entity(tableName = "knowledge_articles")
+data class KnowledgeArticleEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val category: String,
+    val content: String,
+    val source: String,
+    val verified: Boolean,
+    val lastUpdatedMillis: Long,
+    val version: Int
+)
+

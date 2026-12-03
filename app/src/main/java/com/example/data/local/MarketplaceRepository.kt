@@ -25,13 +25,58 @@ class MarketplaceRepository(private val db: KeraLocalDatabase) {
     private val favouriteDao = db.favouriteDao()
     private val searchHistoryDao = db.searchHistoryDao()
     private val recentlyViewedDao = db.recentlyViewedDao()
+    private val knowledgeDao = db.knowledgeArticleDao()
 
     suspend fun ensureSeeded() {
-        if (workerDao.countWorkers() == 0) {
-            val combined = (WorkerSeedCatalog.initialWorkers + WorkerSeedCatalogExtra.additionalWorkers)
-                .distinctBy { it.id }
-            workerDao.upsertAll(combined.map { WorkerEntity.fromDomain(it) })
+        val combined = (WorkerSeedCatalog.initialWorkers + WorkerSeedCatalogExtra.additionalWorkers)
+            .distinctBy { it.id }
+        workerDao.upsertAll(combined.map { WorkerEntity.fromDomain(it) })
+        
+        if (knowledgeDao.getAllArticlesOnce().isEmpty()) {
+            val initialArticles = listOf(
+                KnowledgeArticleEntity(
+                    id = "kn_1",
+                    title = "Kerala Districts and Localities Overview",
+                    category = "Kerala Knowledge",
+                    content = "KERA LOCAL covers all 14 districts of Kerala from Thiruvananthapuram to Kasaragod, spanning 41 key localities such as Edappally, Kakkanad, Kazhakkoottam, and Mavoor Road.",
+                    source = "Kera Local Official Guide",
+                    verified = true,
+                    lastUpdatedMillis = System.currentTimeMillis(),
+                    version = 1
+                ),
+                KnowledgeArticleEntity(
+                    id = "kn_2",
+                    title = "Electrical Safety & Emergency Troubleshooting",
+                    category = "Safety & Tech",
+                    content = "For tripping MCBs or fuse blowouts, turn off main power before inspecting. Never attempt live wire repairs. For gas or electrical hazards, call public emergency 112.",
+                    source = "Kerala Electrical Safety Standards",
+                    verified = true,
+                    lastUpdatedMillis = System.currentTimeMillis(),
+                    version = 1
+                ),
+                KnowledgeArticleEntity(
+                    id = "kn_3",
+                    title = "Transparent Pricing & Guest Booking Guide",
+                    category = "Marketplace Help",
+                    content = "Customers can browse, compare, and book demo professionals without creating an account. Guest bookings generate a unique Reference and 4-digit PIN for tracking.",
+                    source = "Kera Local Marketplace FAQ",
+                    verified = true,
+                    lastUpdatedMillis = System.currentTimeMillis(),
+                    version = 1
+                )
+            )
+            initialArticles.forEach { knowledgeDao.upsertArticle(it) }
         }
+    }
+
+    fun observeAllKnowledgeArticles(): Flow<List<KnowledgeArticleEntity>> = knowledgeDao.observeAllArticles()
+
+    suspend fun upsertKnowledgeArticle(article: KnowledgeArticleEntity) {
+        knowledgeDao.upsertArticle(article)
+    }
+
+    suspend fun deleteKnowledgeArticle(id: String) {
+        knowledgeDao.deleteArticle(id)
     }
 
     fun observeAllWorkers(): Flow<List<WorkerProfile>> =

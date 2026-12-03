@@ -72,14 +72,13 @@ import com.example.model.WorkerProfile
 import com.example.model.WorkerWithDistance
 import com.example.ui.theme.AmberBadge
 import com.example.ui.theme.AmberBadgeBg
+import com.example.ui.theme.CoastalBlue
+import com.example.ui.theme.CoconutGreen
+import com.example.ui.theme.DarkText
 import com.example.ui.theme.DeepOceanBlue
-import com.example.ui.theme.LagoonTeal
-import com.example.ui.theme.MorningMist
-import com.example.ui.theme.MountainMint
-import com.example.ui.theme.NaturalSand
-import com.example.ui.theme.OceanNavy
-import com.example.ui.theme.TropicalForestGreen
-import com.example.ui.theme.WaterfallAqua
+import com.example.ui.theme.SoftSeaMist
+import com.example.ui.theme.SunshineYellow
+import com.example.ui.theme.Turquoise
 
 fun categoryIcon(group: ServiceCategoryGroup): ImageVector = when (group) {
     ServiceCategoryGroup.HOME_SERVICES -> Icons.Default.HomeRepairService
@@ -93,14 +92,14 @@ fun categoryIcon(group: ServiceCategoryGroup): ImageVector = when (group) {
 }
 
 fun categoryGradient(group: ServiceCategoryGroup): List<Color> = when (group) {
-    ServiceCategoryGroup.HOME_SERVICES -> listOf(DeepOceanBlue, LagoonTeal)
-    ServiceCategoryGroup.APPLIANCE_SERVICES -> listOf(OceanNavy, WaterfallAqua)
-    ServiceCategoryGroup.CONSTRUCTION_LABOUR -> listOf(Color(0xFF1F4E5F), TropicalForestGreen)
-    ServiceCategoryGroup.VEHICLE_SERVICES -> listOf(DeepOceanBlue, Color(0xFF1E7898))
-    ServiceCategoryGroup.BEAUTY_PERSONAL -> listOf(LagoonTeal, Color(0xFF4BB89F))
-    ServiceCategoryGroup.EVENTS -> listOf(OceanNavy, TropicalForestGreen)
-    ServiceCategoryGroup.EDUCATION -> listOf(Color(0xFF0A5C6B), WaterfallAqua)
-    ServiceCategoryGroup.DAILY_NEEDS -> listOf(TropicalForestGreen, LagoonTeal)
+    ServiceCategoryGroup.HOME_SERVICES -> listOf(DeepOceanBlue, CoastalBlue)
+    ServiceCategoryGroup.APPLIANCE_SERVICES -> listOf(CoastalBlue, Turquoise)
+    ServiceCategoryGroup.CONSTRUCTION_LABOUR -> listOf(Color(0xFF1E5675), DeepOceanBlue)
+    ServiceCategoryGroup.VEHICLE_SERVICES -> listOf(CoastalBlue, Color(0xFF328FB6))
+    ServiceCategoryGroup.BEAUTY_PERSONAL -> listOf(Turquoise, CoconutGreen)
+    ServiceCategoryGroup.EVENTS -> listOf(DeepOceanBlue, Turquoise)
+    ServiceCategoryGroup.EDUCATION -> listOf(CoconutGreen, CoastalBlue)
+    ServiceCategoryGroup.DAILY_NEEDS -> listOf(SunshineYellow, DeepOceanBlue)
 }
 
 @Composable
@@ -112,11 +111,11 @@ fun KeraLocalLogo(modifier: Modifier = Modifier, onLight: Boolean = false) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .background(
                     Brush.linearGradient(
-                        listOf(LagoonTeal, TropicalForestGreen)
+                        listOf(DeepOceanBlue, CoastalBlue)
                     )
                 )
         ) {
@@ -133,12 +132,12 @@ fun KeraLocalLogo(modifier: Modifier = Modifier, onLight: Boolean = false) {
                 text = "KERA LOCAL",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = if (onLight) DeepOceanBlue else Color.White
+                color = if (onLight) DarkText else MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "Your Neighbourhood, Your Professionals",
+                text = "Coastal Kerala Marketplace",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (onLight) LagoonTeal else MountainMint,
+                color = CoastalBlue,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -150,55 +149,61 @@ fun KeraLocalLogo(modifier: Modifier = Modifier, onLight: Boolean = false) {
 fun DemoProfileBanner(modifier: Modifier = Modifier) {
     Surface(
         color = AmberBadgeBg,
-        shape = RoundedCornerShape(10.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .border(1.dp, AmberBadge.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+        shape = RoundedCornerShape(12.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, AmberBadge.copy(alpha = 0.4f)),
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+            modifier = Modifier.padding(12.dp)
         ) {
             Icon(
                 imageVector = Icons.Outlined.Info,
-                contentDescription = "Demo notice",
+                contentDescription = "Info",
                 tint = AmberBadge,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(20.dp)
             )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "DEMO PROFILE — NOT A REAL OR VERIFIED SERVICE PROVIDER",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF78350F)
-            )
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(
+                    text = "Marketplace Preview Mode",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = AmberBadge
+                )
+                Text(
+                    text = "Showing verified preview listings while local provider onboarding is underway across Kerala.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
 
 @Composable
-fun LocationHeaderBar(
+fun LocationHeaderPill(
     location: CustomerLocation,
     radiusKm: Int,
-    unreadNotifications: Int,
     isGpsLoading: Boolean,
-    onSelectLocationClick: () -> Unit,
+    onLocationClick: (() -> Unit)? = null,
+    onSelectLocationClick: (() -> Unit)? = null,
     onGpsClick: () -> Unit,
     onNotificationsClick: () -> Unit,
+    unreadNotifications: Int,
     modifier: Modifier = Modifier
 ) {
+    val clickAction = onSelectLocationClick ?: onLocationClick ?: {}
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth()
     ) {
         Surface(
-            color = Color.White.copy(alpha = 0.14f),
-            shape = RoundedCornerShape(14.dp),
+            color = Color.White.copy(alpha = 0.18f),
+            shape = RoundedCornerShape(24.dp),
             modifier = Modifier
                 .weight(1f)
-                .minimumInteractiveComponentSize()
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(onClick = onSelectLocationClick)
+                .clickable(onClick = clickAction)
                 .testTag("location_selector_pill")
         ) {
             Row(
@@ -208,7 +213,7 @@ fun LocationHeaderBar(
                 Icon(
                     imageVector = Icons.Default.LocationOn,
                     contentDescription = "Selected Location",
-                    tint = WaterfallAqua,
+                    tint = Turquoise,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(6.dp))
@@ -223,7 +228,7 @@ fun LocationHeaderBar(
                     Text(
                         text = "${location.source.label} • Within $radiusKm km",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MountainMint,
+                        color = SoftSeaMist,
                         maxLines = 1
                     )
                 }
@@ -250,12 +255,12 @@ fun LocationHeaderBar(
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.14f))
+                .background(Color.White.copy(alpha = 0.16f))
                 .testTag("gps_refresh_button")
         ) {
             if (isGpsLoading) {
                 CircularProgressIndicator(
-                    color = WaterfallAqua,
+                    color = Turquoise,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(18.dp)
                 )
@@ -263,7 +268,7 @@ fun LocationHeaderBar(
                 Icon(
                     imageVector = Icons.Default.GpsFixed,
                     contentDescription = "Use Live GPS Location",
-                    tint = WaterfallAqua
+                    tint = Turquoise
                 )
             }
         }
@@ -275,13 +280,13 @@ fun LocationHeaderBar(
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.14f))
+                .background(Color.White.copy(alpha = 0.16f))
                 .testTag("notifications_button")
         ) {
             BadgedBox(
                 badge = {
                     if (unreadNotifications > 0) {
-                        Badge(containerColor = TropicalForestGreen) {
+                        Badge(containerColor = Turquoise) {
                             Text(unreadNotifications.toString(), color = Color.White)
                         }
                     }
@@ -310,12 +315,12 @@ fun WorkerCard(
 ) {
     val w = item.worker
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .testTag("worker_card_${w.id}")
     ) {
@@ -353,7 +358,7 @@ fun WorkerCard(
                     Text(
                         text = w.profession,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = LagoonTeal,
+                        color = CoastalBlue,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -364,13 +369,13 @@ fun WorkerCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Surface(
-                            color = MorningMist,
+                            color = SoftSeaMist,
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
                                 text = "${w.locality} • ${HaversineDistance.formatDistance(item.distanceKm)}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = DeepOceanBlue,
+                                color = DarkText,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
@@ -419,7 +424,7 @@ fun WorkerCard(
                     Text(
                         text = "${w.pricingMethod.label} • ${w.availability.label}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (w.availability == AvailabilityStatus.AVAILABLE_TODAY) TropicalForestGreen
+                        color = if (w.availability == AvailabilityStatus.AVAILABLE_TODAY) CoconutGreen
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -427,7 +432,7 @@ fun WorkerCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedButton(
                         onClick = onToggleCompare,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(
@@ -442,7 +447,7 @@ fun WorkerCard(
                     Button(
                         onClick = onRequestClick,
                         colors = ButtonDefaults.buttonColors(containerColor = DeepOceanBlue),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Text("Request", style = MaterialTheme.typography.labelMedium)
@@ -471,7 +476,7 @@ fun EmptyStateView(
 ) {
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = NaturalSand.copy(alpha = 0.45f)),
+        colors = CardDefaults.cardColors(containerColor = SoftSeaMist.copy(alpha = 0.6f)),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -492,7 +497,7 @@ fun EmptyStateView(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = DeepOceanBlue
+                color = DarkText
             )
             Spacer(Modifier.height(6.dp))
             Text(
@@ -524,7 +529,7 @@ fun GoogleSignInButton(
         onClick = onClick,
         enabled = !isLoading,
         colors = ButtonDefaults.buttonColors(containerColor = DeepOceanBlue),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
@@ -546,4 +551,29 @@ fun GoogleSignInButton(
             Text(label, style = MaterialTheme.typography.labelLarge)
         }
     }
+}
+
+@Composable
+fun LocationHeaderBar(
+    location: CustomerLocation,
+    radiusKm: Int,
+    isGpsLoading: Boolean,
+    onLocationClick: (() -> Unit)? = null,
+    onSelectLocationClick: (() -> Unit)? = null,
+    onGpsClick: () -> Unit,
+    onNotificationsClick: () -> Unit,
+    unreadNotifications: Int,
+    modifier: Modifier = Modifier
+) {
+    LocationHeaderPill(
+        location = location,
+        radiusKm = radiusKm,
+        isGpsLoading = isGpsLoading,
+        onLocationClick = onLocationClick,
+        onSelectLocationClick = onSelectLocationClick,
+        onGpsClick = onGpsClick,
+        onNotificationsClick = onNotificationsClick,
+        unreadNotifications = unreadNotifications,
+        modifier = modifier
+    )
 }

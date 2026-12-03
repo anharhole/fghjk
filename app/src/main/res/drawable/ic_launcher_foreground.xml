@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_kera_launcher"
+        android:drawable="@drawable/kera_local_logo_1795752936329"
         android:gravity="center" />
 </layer-list>

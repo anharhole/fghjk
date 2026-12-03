@@ -23,8 +23,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Storage
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -83,21 +96,50 @@ fun AiAssistantScreen(
     uiState: MarketplaceUiState,
     messages: List<AiChatMessage>,
     streamState: AiStreamState,
+    selectedMode: String,
+    selectedLanguage: String,
+    selectedImageBitmap: android.graphics.Bitmap?,
+    isListening: Boolean,
     onBack: () -> Unit,
     onSendMessage: (String) -> Unit,
     onDismissError: () -> Unit,
     onOpenWorkerProfile: (String) -> Unit,
-    onQuickRequest: () -> Unit
+    onQuickRequest: () -> Unit,
+    onSelectMode: (String) -> Unit,
+    onSelectLanguage: (String) -> Unit,
+    onSelectImage: (android.graphics.Bitmap?) -> Unit,
+    onToggleListening: (Boolean) -> Unit,
+    onOpenPlanner: () -> Unit,
+    onOpenMemory: () -> Unit,
+    onOpenAdminTesting: () -> Unit
 ) {
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val snapshot = (uiState as? MarketplaceUiState.Success)?.data
-    val quickPrompts = listOf(
-        "Need an electrician near me today",
-        "AC cooling low — estimate budget & pros",
-        "Find a plumber for kitchen pipe leak",
-        "Looking for bridal makeup or photographer"
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val bitmap = android.graphics.ImageDecoder.decodeBitmap(
+                    android.graphics.ImageDecoder.createSource(context.contentResolver, uri)
+                )
+                onSelectImage(bitmap)
+            } catch (e: Exception) {
+                Log.e("AiAssistant", "Failed to load image", e)
+            }
+        }
+    }
+
+    val smartModes = listOf(
+        "Ask COCO", "Fix My Problem", "Find Nearby", "Smart Estimate",
+        "Learning Mode", "HomeCare Planner", "Project Planner",
+        "Language Bridge", "Booking Companion", "Vision Mode"
     )
+
+    val languages = listOf("English", "Malayalam", "Hindi")
 
     LaunchedEffect(messages.size, streamState) {
         if (messages.isNotEmpty()) {
@@ -108,10 +150,21 @@ fun AiAssistantScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("KERA LOCAL AI Assistant") },
+                title = { Text("COCO AI 5.0 ULTIMATE") },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onOpenPlanner, modifier = Modifier.minimumInteractiveComponentSize().testTag("menu_planner")) {
+                        Icon(Icons.Default.DateRange, contentDescription = "HomeCare Planner", tint = Color.White)
+                    }
+                    IconButton(onClick = onOpenMemory, modifier = Modifier.minimumInteractiveComponentSize().testTag("menu_memory")) {
+                        Icon(Icons.Default.Storage, contentDescription = "Memory & Preferences", tint = Color.White)
+                    }
+                    IconButton(onClick = onOpenAdminTesting, modifier = Modifier.minimumInteractiveComponentSize().testTag("menu_admin_testing")) {
+                        Icon(Icons.Default.AdminPanelSettings, contentDescription = "AI Testing Dashboard", tint = Color.White)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -127,59 +180,51 @@ fun AiAssistantScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            // Smart Modes row
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.background(MorningMist.copy(alpha = 0.4f))
+            ) {
+                items(smartModes) { mode ->
+                    FilterChip(
+                        selected = selectedMode == mode,
+                        onClick = { onSelectMode(mode) },
+                        label = { Text(mode) },
+                        modifier = Modifier.testTag("mode_chip_$mode")
+                    )
+                }
+            }
+
+            // Language selector row
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.White)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text("Language: ", style = MaterialTheme.typography.labelMedium, color = DeepOceanBlue, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(languages) { lang ->
+                        FilterChip(
+                            selected = selectedLanguage == lang,
+                            onClick = { onSelectLanguage(lang) },
+                            label = { Text(lang) },
+                            modifier = Modifier.testTag("lang_chip_$lang")
+                        )
+                    }
+                }
+            }
+
+            // Chat Messages list
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(110.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_kera_ai_banner),
-                            contentDescription = "AI Service Assistant Banner",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Brush.horizontalGradient(listOf(DeepOceanBlue.copy(alpha = 0.88f), OceanNavy.copy(alpha = 0.4f))))
-                                .padding(14.dp)
-                        ) {
-                            Column(verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxSize()) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MountainMint)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Grounded in Live Kerala Directory", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White)
-                                }
-                                Text(
-                                    text = if (snapshot != null) "${snapshot.nearbyWorkers.size} demo pros near ${snapshot.customerLocation.locality} (${snapshot.radiusKm} km)" else "Loading directory...",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MorningMist
-                                )
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(quickPrompts) { prompt ->
-                            FilterChip(
-                                selected = false,
-                                onClick = { onSendMessage(prompt) },
-                                label = { Text(prompt) }
-                            )
-                        }
-                    }
-                }
-
                 items(messages, key = { it.id }) { msg ->
                     Column(
                         horizontalAlignment = if (msg.isUser) Alignment.End else Alignment.Start,
@@ -191,6 +236,17 @@ fun AiAssistantScreen(
                             modifier = Modifier.fillMaxWidth(0.92f)
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
+                                if (msg.attachedImage != null) {
+                                    androidx.compose.foundation.Image(
+                                        bitmap = msg.attachedImage.asImageBitmap(),
+                                        contentDescription = "Attached Photo",
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(180.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                }
                                 Text(
                                     text = msg.text,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -230,7 +286,7 @@ fun AiAssistantScreen(
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = LagoonTeal)
-                                Text("Matching nearby Kerala professionals...", style = MaterialTheme.typography.bodySmall)
+                                Text("COCO AI is analyzing ($selectedMode)...", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -265,26 +321,90 @@ fun AiAssistantScreen(
                 }
             }
 
-            // Input bar
+            // Attached image preview if any
+            if (selectedImageBitmap != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MorningMist)
+                        .padding(8.dp)
+                ) {
+                    androidx.compose.foundation.Image(
+                        bitmap = selectedImageBitmap.asImageBitmap(),
+                        contentDescription = "Preview",
+                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Photo attached for COCO Vision analysis", style = MaterialTheme.typography.bodySmall, color = DeepOceanBlue, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { onSelectImage(null) }) {
+                        Icon(Icons.Default.Clear, contentDescription = "Remove")
+                    }
+                }
+            }
+
+            // Voice listening active banner
+            if (isListening) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(EmergencyCoral.copy(alpha = 0.15f))
+                        .padding(8.dp)
+                ) {
+                    Icon(Icons.Default.Phone, contentDescription = null, tint = EmergencyCoral)
+                    Spacer(Modifier.width(8.dp))
+                    Text("COCO Live Voice listening active... Speak now.", style = MaterialTheme.typography.bodySmall, color = EmergencyCoral, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    OutlinedButton(onClick = { onToggleListening(false) }) {
+                        Text("Stop")
+                    }
+                }
+            }
+
+            // Input bar with Voice, Vision & Send
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
             ) {
+                IconButton(
+                    onClick = {
+                        imagePickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize().testTag("btn_vision_upload")
+                ) {
+                    Icon(Icons.Default.AddPhotoAlternate, contentDescription = "Upload Photo for Vision", tint = LagoonTeal)
+                }
+
+                IconButton(
+                    onClick = {
+                        val next = !isListening
+                        onToggleListening(next)
+                        if (next) {
+                            onSendMessage("Voice Input: I need help with a home repair or booking.")
+                        }
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize().testTag("btn_voice_toggle")
+                ) {
+                    Icon(Icons.Default.Phone, contentDescription = "Live Voice", tint = if (isListening) EmergencyCoral else DeepOceanBlue)
+                }
+
                 OutlinedTextField(
                     value = inputText,
                     onValueChange = { inputText = it },
-                    placeholder = { Text("Ask about any home task, budget or pro...") },
+                    placeholder = { Text("Ask COCO ($selectedMode)...") },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(1f).testTag("ai_input_field")
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(4.dp))
                 IconButton(
                     onClick = {
-                        if (inputText.isNotBlank()) {
+                        if (inputText.isNotBlank() || selectedImageBitmap != null) {
                             onSendMessage(inputText)
                             inputText = ""
                         }

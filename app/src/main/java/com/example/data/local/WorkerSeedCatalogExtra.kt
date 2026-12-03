@@ -176,5 +176,5 @@ object WorkerSeedCatalogExtra {
             servicesOffered = listOf("Facial & cleanup", "Saree draping", "Bridal henna"),
             estimatedDuration = "1.5 hrs", avatarSeed = 405
         )
-    )
+    ).map { it.copy(photoUri = WorkerPhotoCatalog.getPhotoForId(it.id)) }
 }

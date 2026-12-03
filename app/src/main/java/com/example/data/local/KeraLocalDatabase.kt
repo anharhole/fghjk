@@ -11,9 +11,10 @@ import androidx.room.RoomDatabase
         BookingEntity::class,
         FavouriteEntity::class,
         SearchHistoryEntity::class,
-        RecentlyViewedEntity::class
+        RecentlyViewedEntity::class,
+        KnowledgeArticleEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class KeraLocalDatabase : RoomDatabase() {
@@ -22,6 +23,7 @@ abstract class KeraLocalDatabase : RoomDatabase() {
     abstract fun favouriteDao(): FavouriteDao
     abstract fun searchHistoryDao(): SearchHistoryDao
     abstract fun recentlyViewedDao(): RecentlyViewedDao
+    abstract fun knowledgeArticleDao(): KnowledgeArticleDao
 
     companion object {
         @Volatile

@@ -83,3 +83,19 @@ interface RecentlyViewedDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertViewed(entry: RecentlyViewedEntity)
 }
+
+@Dao
+interface KnowledgeArticleDao {
+    @Query("SELECT * FROM knowledge_articles ORDER BY lastUpdatedMillis DESC")
+    fun observeAllArticles(): Flow<List<KnowledgeArticleEntity>>
+
+    @Query("SELECT * FROM knowledge_articles")
+    suspend fun getAllArticlesOnce(): List<KnowledgeArticleEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertArticle(article: KnowledgeArticleEntity)
+
+    @Query("DELETE FROM knowledge_articles WHERE id = :id")
+    suspend fun deleteArticle(id: String)
+}
+

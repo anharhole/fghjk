@@ -50,17 +50,22 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.ai.AiAssistantRepository
 import com.example.ai.configureAppCheck
+import com.example.data.local.BookingEntity
 import com.example.data.local.KeraLocalDatabase
 import com.example.data.local.MarketplaceRepository
 import com.example.data.location.LocationRepository
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.data.remote.FirebaseCloudRepository
+import com.example.ui.screens.ProviderDashboardScreen
 import com.example.model.ServiceCategoryGroup
 import com.example.ui.navigation.AdminConsoleRoute
 import com.example.ui.navigation.AiAssistantRoute
 import com.example.ui.navigation.AllServicesRoute
 import com.example.ui.navigation.BookingConfirmationRoute
 import com.example.ui.navigation.BookingTrackingRoute
+import com.example.ui.navigation.CocoPlannerRoute
+import com.example.ui.navigation.CocoMemoryRoute
+import com.example.ui.navigation.AdminCocoTestingRoute
 import com.example.ui.navigation.CreateAccountRoute
 import com.example.ui.navigation.CustomerProfileRoute
 import com.example.ui.navigation.EmergencyServiceRoute
@@ -78,9 +83,12 @@ import com.example.ui.navigation.SettingsRoute
 import com.example.ui.navigation.SignInRoute
 import com.example.ui.navigation.WorkerProfileRoute
 import com.example.ui.screens.AdminDashboardScreen
+import com.example.ui.screens.AdminCocoTestingScreen
 import com.example.ui.screens.AiAssistantScreen
 import com.example.ui.screens.AllServicesScreen
 import com.example.ui.screens.BookingConfirmationScreen
+import com.example.ui.screens.CocoPlannerScreen
+import com.example.ui.screens.CocoMemoryScreen
 import com.example.ui.screens.BookingTrackingScreen
 import com.example.ui.screens.CustomerProfileScreen
 import com.example.ui.screens.EmergencyServiceScreen
@@ -522,10 +530,19 @@ private fun KeraLocalAppShell(
                         }
 
                         composable<AiAssistantRoute> {
+                            val selectedMode by aiAssistantViewModel.selectedMode.collectAsStateWithLifecycle()
+                            val selectedLanguage by aiAssistantViewModel.selectedLanguage.collectAsStateWithLifecycle()
+                            val selectedImageBitmap by aiAssistantViewModel.selectedImageBitmap.collectAsStateWithLifecycle()
+                            val isListening by aiAssistantViewModel.isListening.collectAsStateWithLifecycle()
+
                             AiAssistantScreen(
                                 uiState = marketplaceState,
                                 messages = aiMessages,
                                 streamState = aiStreamState,
+                                selectedMode = selectedMode,
+                                selectedLanguage = selectedLanguage,
+                                selectedImageBitmap = selectedImageBitmap,
+                                isListening = isListening,
                                 onBack = { navController.popBackStack() },
                                 onSendMessage = { text ->
                                     val snap = (marketplaceState as? MarketplaceUiState.Success)?.data
@@ -540,7 +557,43 @@ private fun KeraLocalAppShell(
                                 },
                                 onDismissError = aiAssistantViewModel::dismissError,
                                 onOpenWorkerProfile = { id -> navController.navigate(WorkerProfileRoute(id)) },
-                                onQuickRequest = { navController.navigate(ServiceRequestRoute()) }
+                                onQuickRequest = { navController.navigate(ServiceRequestRoute()) },
+                                onSelectMode = aiAssistantViewModel::setMode,
+                                onSelectLanguage = aiAssistantViewModel::setLanguage,
+                                onSelectImage = aiAssistantViewModel::setImageBitmap,
+                                onToggleListening = aiAssistantViewModel::setListening,
+                                onOpenPlanner = { navController.navigate(CocoPlannerRoute) },
+                                onOpenMemory = { navController.navigate(CocoMemoryRoute) },
+                                onOpenAdminTesting = { navController.navigate(AdminCocoTestingRoute) }
+                            )
+                        }
+
+                        composable<CocoPlannerRoute> {
+                            val reminders by aiAssistantViewModel.reminders.collectAsStateWithLifecycle()
+                            CocoPlannerScreen(
+                                reminders = reminders,
+                                onBack = { navController.popBackStack() },
+                                onAddReminder = aiAssistantViewModel::addReminder,
+                                onToggleReminder = aiAssistantViewModel::toggleReminderCompletion,
+                                onDeleteReminder = aiAssistantViewModel::deleteReminder
+                            )
+                        }
+
+                        composable<CocoMemoryRoute> {
+                            val userMemory by aiAssistantViewModel.userMemory.collectAsStateWithLifecycle()
+                            CocoMemoryScreen(
+                                userMemory = userMemory,
+                                onBack = { navController.popBackStack() },
+                                onUpdateMemory = aiAssistantViewModel::updateMemory,
+                                onClearMemory = aiAssistantViewModel::clearMemory
+                            )
+                        }
+
+                        composable<AdminCocoTestingRoute> {
+                            val adminMetrics by aiAssistantViewModel.adminMetrics.collectAsStateWithLifecycle()
+                            AdminCocoTestingScreen(
+                                metrics = adminMetrics,
+                                onBack = { navController.popBackStack() }
                             )
                         }
 

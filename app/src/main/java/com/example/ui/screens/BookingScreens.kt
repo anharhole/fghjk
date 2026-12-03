@@ -1,6 +1,13 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import android.net.Uri
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -769,6 +776,38 @@ fun EmergencyServiceScreen(
     }
     val urgentServices = listOf("Electricians", "Plumbers", "AC Repair", "Refrigerator Repair", "Car Mechanics", "Two-Wheeler Mechanics")
 
+    val context = LocalContext.current
+    var showCallDialog by remember { mutableStateOf(false) }
+
+    if (showCallDialog) {
+        AlertDialog(
+            onDismissRequest = { showCallDialog = false },
+            title = { Text("Call National Emergency 112?") },
+            text = { Text("You are about to initiate a direct phone call to India National Emergency Response Number 112 (Police, Fire, Ambulance). Do you wish to proceed?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showCallDialog = false
+                        try {
+                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:112"))
+                            context.startActivity(intent)
+                        } catch (e: Exception) {
+                            // fallback if dialer intent unavailable
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = EmergencyCoral)
+                ) {
+                    Text("Proceed to Call 112")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showCallDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -793,6 +832,22 @@ fun EmergencyServiceScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            // Prominent Call 112 Action Button
+            item {
+                Button(
+                    onClick = { showCallDialog = true },
+                    colors = ButtonDefaults.buttonColors(containerColor = EmergencyCoral),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                ) {
+                    Icon(Icons.Default.PhoneInTalk, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("CALL NATIONAL EMERGENCY 112", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                }
+            }
+
             // Mandatory prominent non-112 safety disclaimer
             item {
                 Card(

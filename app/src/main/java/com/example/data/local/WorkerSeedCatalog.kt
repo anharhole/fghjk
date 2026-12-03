@@ -69,7 +69,7 @@ object WorkerSeedCatalog {
         servicesOffered = offered,
         estimatedDuration = duration,
         avatarSeed = seed,
-        photoUri = null,
+        photoUri = WorkerPhotoCatalog.getPhotoForId(id),
         demoBadges = badges,
         isLocalTalentFeatured = talentFeatured,
         isEmergencyEligible = emergency,

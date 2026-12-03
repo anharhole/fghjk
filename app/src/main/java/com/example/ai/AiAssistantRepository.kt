@@ -1,5 +1,6 @@
 package com.example.ai
 
+import android.graphics.Bitmap
 import com.example.model.CustomerLocation
 import com.example.model.HaversineDistance
 import com.example.model.ServiceCatalog
@@ -17,6 +18,9 @@ class AiAssistantRepository {
 
     fun streamGroundedAdvice(
         userQuery: String,
+        imageBitmap: Bitmap?,
+        selectedMode: String,
+        selectedLanguage: String,
         customerLocation: CustomerLocation,
         radiusKm: Int,
         nearbyWorkers: List<WorkerWithDistance>,
@@ -29,7 +33,7 @@ class AiAssistantRepository {
                 "- ID=${w.id} | Name=${w.name} | Profession=${w.profession} | Category=${w.categoryGroup.title} | " +
                     "Subcategories=${w.subcategories.joinToString(", ")} | Locality=${w.locality}, ${w.district.displayName} | " +
                     "Distance=${HaversineDistance.formatDistance(dist)} | Price=₹${w.startingPriceInr} (${w.pricingMethod.label}) | " +
-                    "Availability=${w.availability.label} | Exp=${w.experienceYears} yrs | SampleRating=${w.sampleRating}"
+                    "Availability=${w.availability.label} | Exp=${w.experienceYears} yrs | Rating=${w.sampleRating}"
             }
         }
 
@@ -40,13 +44,33 @@ class AiAssistantRepository {
                 "$group: ${subs.joinToString(", ") { "${it.name} (~₹${it.illustrativePriceInr})" }}"
             }
 
+        val modeInstructions = when (selectedMode) {
+            "Fix My Problem" -> "Mode: COCO Vision & Fix My Problem. Analyze any uploaded photo for appliance/household damage, identify symptoms, recommend suitable service categories, and suggest safety precautions."
+            "Find Nearby" -> "Mode: COCO Smart Finder. Match user requests strictly with nearby workers from the database, calculating distances and comparing prices."
+            "Smart Estimate" -> "Mode: COCO Price Intelligence. Compare quotations, separate labour and material charges, and estimate reasonable budgets in ₹."
+            "Learning Mode" -> "Mode: COCO Learning Mode. Provide expert educational tutoring in math, science, programming, and Kerala knowledge with step-by-step clarity."
+            "HomeCare Planner" -> "Mode: COCO HomeCare Planner. Create maintenance schedules, reminders for AC/plumbing/electrical, and seasonal checklist items."
+            "Project Planner" -> "Mode: COCO Project Planner. Break home renovation or repair projects into sequential tasks, required professions, and material estimates."
+            "Language Bridge" -> "Mode: COCO Language Bridge. Respond in requested language ($selectedLanguage: English, Malayalam, or Hindi) while keeping technical service terms accurate."
+            "Booking Companion" -> "Mode: COCO Booking Companion. Guide the user step-by-step through selecting a professional, verifying availability, confirming booking details, and generating booking references."
+            else -> "Mode: Standard COCO AI Assistant."
+        }
+
+        val imageAttachedText = if (imageBitmap != null) {
+            "\n[ATTACHED IMAGE: User has uploaded a photograph for visual diagnosis and appliance analysis.]"
+        } else {
+            ""
+        }
+
         val prompt = """
-            You are the KERA LOCAL AI Service Assistant for a Kerala-based local services marketplace ("Your Neighbourhood, Your Professionals.").
-            Respond strictly in clear, friendly English (never use Malayalam script).
+            You are COCO AI 5.0 ULTIMATE, the advanced AI Service Assistant for KERA LOCAL ("Your Neighbourhood, Your Professionals").
+            Response Language: $selectedLanguage (Translate or adapt tone accordingly while keeping main interface in English).
+            
+            $modeInstructions
+            $imageAttachedText
             
             CUSTOMER CONTEXT:
             - Selected Location: ${customerLocation.label} (${customerLocation.locality}, ${customerLocation.district}, PIN ${customerLocation.pinCode})
-            - Location Source: ${customerLocation.source.label}
             - Search Radius: $radiusKm km
             
             ACTUAL NEARBY WORKER RECORDS FROM APP DATABASE (ALL DEMO PROFILES):
@@ -62,9 +86,9 @@ class AiAssistantRepository {
             1. ONLY recommend workers listed in ACTUAL NEARBY WORKER RECORDS above.
             2. NEVER invent worker names, ratings, prices, distances, phone numbers, or availability.
             3. Always clarify that listed worker profiles are DEMO PROFILES (not verified real providers) and prices are illustrative demonstration estimates in ₹.
-            4. If no matching worker exists in the $radiusKm km list above, explicitly say no matching worker was found within $radiusKm km and suggest expanding the search radius (e.g., to 25 km or 50 km) or checking another category.
-            5. NEVER pretend to have booked a service—direct the user to tap a worker or open the Service Request screen to submit a booking.
-            6. Help the customer diagnose common household issues safely (include a brief safety reminder for electrical/gas/water leaks), estimate a sensible budget in ₹, and explain booking statuses or multi-worker estimation if asked.
+            4. If no matching worker exists in the $radiusKm km list above, explicitly say no matching worker was found within $radiusKm km and suggest expanding search radius.
+            5. NEVER pretend to have booked a service directly—guide the user to tap a worker or open booking confirmation.
+            6. Help customer diagnose common household issues safely, estimate sensible budgets in ₹, and explain booking statuses.
             
             USER MESSAGE:
             $userQuery
